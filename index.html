@@ -9,11 +9,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" crossorigin="anonymous">
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -57,8 +55,10 @@
             background: linear-gradient(125deg, #1e1b4b 0%, #312e81 45%, #4c1d95 80%, #831843 100%);
         }
         .glass-panel {
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
+            background-color: rgba(255, 255, 255, 0.96);
+        }
+        .dark .glass-panel {
+            background-color: rgba(15, 23, 42, 0.96);
         }
         @keyframes deerRun {
             0%, 100% { transform: translateY(0px) rotate(0deg); }
@@ -84,6 +84,7 @@
             display: inline-flex;
             white-space: nowrap;
             animation: tickerScroll 65s linear infinite;
+            will-change: transform;
         }
         .animate-ticker:hover {
             animation-play-state: paused;
@@ -122,9 +123,9 @@
             <div class="flex items-center gap-2 sm:gap-3 min-w-0">
                 <button type="button" id="secret-logo-btn" onclick="handleSecretAdminTrigger()" onpointerdown="handleLogoPointerDown()" onpointerup="handleLogoPointerUp()" onpointercancel="handleLogoPointerUp()" class="relative z-10 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-amber-50 via-white to-purple-100 dark:from-slate-800 dark:to-purple-950 flex items-center justify-center shadow-lg shadow-purple-500/20 shrink-0 ring-2 ring-purple-500/40 dark:ring-purple-400/40 cursor-pointer active:scale-95 transition select-none overflow-hidden" style="touch-action: manipulation;" title="KPN GAMES 29">
                     <svg viewBox="0 0 48 48" class="w-11 h-11 sm:w-13 sm:h-13 pointer-events-none" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <g class="animate-deer-run">
+                        <g class="">
                             <!-- เปลวไฟคบเพลิง -->
-                            <g class="animate-flame">
+                            <g class="">
                                 <path d="M9 14.5 C4.5 11.5, 5.5 5, 10.5 2.5 C10 6, 13 6.5, 16 4.5 C15 8.5, 16.5 11.5, 11 14.5 Z" fill="#F97316"/>
                                 <path d="M9.3 14.2 C6.5 11.8, 7.3 7.5, 10.5 5.5 C10.5 8, 12.5 8.5, 14 7.2 C13.3 10.2, 14 12.2, 10.5 14.2 Z" fill="#FACC15"/>
                             </g>
@@ -1097,6 +1098,7 @@
         const LOCKOUT_STORAGE_KEY = 'kpn_games_29_admin_lockout';
         const ADMIN_IDLE_TIMEOUT_MS = 15 * 60 * 1000; // ล็อกอัตโนมัติหากไม่ใช้งาน 15 นาที
         var isSyncingFromCloud = false;
+        var isFetchingCloud = false;
         var adminIdleTimer = null;
 
         function isValidScoreboardPayload(payload) {
@@ -1818,7 +1820,8 @@
         }
 
         async function loadFromFirebase(isInitial = false) {
-            if (!FIREBASE_DB_URL) return;
+            if (!FIREBASE_DB_URL || isFetchingCloud) return;
+            isFetchingCloud = true;
             try {
                 const res = await fetch(FIREBASE_DB_URL + '?t=' + Date.now());
                 if (!res.ok) return;
@@ -1847,6 +1850,8 @@
             } catch (e) {
                 isSyncingFromCloud = false;
                 console.error('Firebase fetch error:', e);
+            } finally {
+                isFetchingCloud = false;
             }
         }
 
@@ -4258,12 +4263,12 @@
             trackAndFetchVisitors(true);
 
             setInterval(() => {
-                renderMatches();
+                if (document.hidden) return;
                 trackAndFetchVisitors(false);
                 if (!_adminGuard.isAuthenticated() && !document.getElementById('admin-login-modal')?.classList.contains('flex')) {
                     loadFromFirebase(false);
                 }
-            }, 4000);
+            }, 10000);
         });
     </script>
 </body>
